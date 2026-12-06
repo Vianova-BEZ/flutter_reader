@@ -1,9 +1,9 @@
 name: flutter_reader
 description: "A high-performance scrollable reader widget with O(log N) jump-to-item, automatic height measurement, lazy-loading, and full-text search."
 version: 1.0.0
-homepage: https://github.com/dev-altern/flutter_reader
-repository: https://github.com/dev-altern/flutter_reader
-issue_tracker: https://github.com/dev-altern/flutter_reader/issues
+homepage: https://github.com/Vianova-BEZ/flutter_reader
+repository: https://github.com/Vianova-BEZ/flutter_reader
+issue_tracker: https://github.com/Vianova-BEZ/flutter_reader/issues
 
 topics:
   - scroll
@@ -19,7 +19,7 @@ dependencies:
     sdk: flutter
   reader_engine:
     git:
-      url: https://github.com/dev-altern/reader_engine.git
+      url: https://github.com/Vianova-BEZ/reader_engine.git
       ref: main
   # When published to pub.dev, replace the git dependency above with:
   #   reader_engine: ^1.0.0
