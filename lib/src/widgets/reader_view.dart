@@ -185,10 +185,15 @@ class _ReaderViewState extends State<ReaderView> {
                 )
               : buildChild();
 
+          // Captured now: a height measured for this controller and index
+          // must not be filed under another item if the view swaps
+          // controllers before the post-frame report runs.
+          final controller = widget.controller;
           return MeasuredItem(
             itemIndex: index,
+            reportTarget: controller,
             onMeasured: (h) {
-              widget.controller.reportMeasuredHeight(index, h);
+              controller.reportMeasuredHeight(index, h);
             },
             child: RepaintBoundary(child: child),
           );
