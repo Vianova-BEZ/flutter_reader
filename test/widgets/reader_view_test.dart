@@ -240,5 +240,113 @@ void main() {
       expect(heights, contains(50.0));
       expect(heights, contains(80.0));
     });
+
+    testWidgets('reports again at the same height when its index or target '
+        'changes, and only then', (tester) async {
+      final reports = <String>[];
+      final firstTarget = Object();
+      final secondTarget = Object();
+
+      Future<void> pumpItem(int index, Object target) async {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: MeasuredItem(
+                itemIndex: index,
+                reportTarget: target,
+                onMeasured: (h) => reports.add('$index:$h'),
+                child: const SizedBox(height: 60, width: 100),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      await pumpItem(0, firstTarget);
+      await pumpItem(0, firstTarget); // nothing changed: no report
+      await pumpItem(1, firstTarget); // another item
+      await pumpItem(1, secondTarget); // another controller
+
+      expect(reports, ['0:60.0', '1:60.0', '1:60.0']);
+    });
+  });
+
+  group('ReaderView measurements', () {
+    // Every item renders 200 tall, far from the 80 estimate.
+    final config = {
+      'msg': const ItemTypeConfig(
+        typeName: 'msg',
+        defaultHeight: 80,
+        defaultConfidence: 0.3,
+      ),
+    };
+    List<ReaderItem> items(int count, {int from = 0}) => [
+          for (var i = from; i < from + count; i++)
+            ReaderItem(id: 'm$i', typeKey: 'msg', data: i),
+        ];
+    ReaderController controllerFor(List<ReaderItem> items) => ReaderController(
+          items: items,
+          typeConfigs: config,
+          initialWidth: 400,
+        );
+    Widget chat(ReaderController controller) => Directionality(
+          textDirection: TextDirection.ltr,
+          child: SizedBox(
+            height: 600,
+            width: 400,
+            child: ReaderView(
+              controller: controller,
+              reverse: true,
+              cacheExtent: 0,
+              itemBuilder: (_, __, ___) => const SizedBox(height: 200),
+            ),
+          ),
+        );
+
+    testWidgets('a swapped-in controller learns the heights already on '
+        'screen', (tester) async {
+      final first = controllerFor(items(20));
+      await tester.pumpWidget(chat(first));
+      await tester.pump();
+      expect(first.engine.registry.heightAt(19), 200);
+
+      // The same list in a new controller, as a chat does after a rebuild.
+      final second = controllerFor(items(20));
+      await tester.pumpWidget(chat(second));
+      await tester.pump();
+
+      // The newest three fill the 600-tall viewport from the bottom.
+      expect(
+        [for (var i = 17; i < 20; i++) second.engine.registry.heightAt(i)],
+        [200, 200, 200],
+      );
+      // Items never laid out keep their estimate: nothing is misfiled.
+      expect(second.engine.registry.heightAt(0), 80);
+
+      first.dispose();
+      second.dispose();
+    });
+
+    testWidgets('an appended item is measured even when it is as tall as '
+        'the one it replaces on screen', (tester) async {
+      final controller = controllerFor(items(10));
+      await tester.pumpWidget(chat(controller));
+      await tester.pump();
+
+      // In reverse mode the bottom slot now shows the new item, at the
+      // same 200 height as the item it showed before.
+      controller.appendItems(items(1, from: 10));
+      // ReaderView doesn't listen to its controller: the owner rebuilds it
+      // after changing the items, as the chat page does.
+      await tester.pumpWidget(chat(controller));
+      await tester.pump();
+
+      expect(controller.engine.registry.heightAt(10), 200);
+
+      controller.dispose();
+    });
   });
 }
